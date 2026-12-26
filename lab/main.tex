@@ -1,0 +1,143 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+% Biên dịch hai lần với XeLaTeX để cập nhật mục lục và tham chiếu.
+% Sơ đồ gốc trong Dan_y_bao_cao_Bai_1_4_6.md. Không cần tệp ảnh ngoài.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.35cm,headheight=16pt,headsep=8mm]{geometry}
+\usepackage{iftex}
+\ifPDFTeX
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\else
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,
+ BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,
+ BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10-regular.otf}[Scale=MatchLowercase]
+\fi
+\usepackage{amsmath,amssymb,booktabs,tabularx,enumitem,fancyhdr,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{173452}
+\definecolor{sea}{HTML}{006D70}
+\definecolor{mist}{HTML}{EDF5F5}
+\hypersetup{unicode,colorlinks,linkcolor=ink,urlcolor=sea,hypertexnames=false,
+ pdftitle={Báo cáo thực hành giải thuật xử lý song song và phân bố},
+ pdfsubject={Thực hành các bài 1 đến 6}}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\setlist{nosep,leftmargin=*}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\makeatletter
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}%
+ {-8pt plus -2pt minus -1pt}{3pt}{\normalfont\large\bfseries}}
+\makeatother
+\setlength{\emergencystretch}{2em}
+\linespread{1.04}
+\renewcommand{\arraystretch}{1.25}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{ink}UIT \enspace / \enspace Giải thuật xử lý song song và phân bố}
+\fancyfoot[L]{\footnotesize\sffamily Khoa Mạng máy tính và Truyền thông}
+\fancyfoot[R]{\small\sffamily\bfseries\thepage}
+\newcommand{\field}[1]{\textcolor{sea}{\textit{[#1]}}}
+\newcommand{\code}[1]{{\normalfont\ttfamily\detokenize{#1}}}
+\newcommand{\topic}[1]{\par\textbf{\color{ink}#1}\enspace}
+\newcommand{\metrics}{$p$ & $T_s$ (ms) & $T_p$ (ms) & $S_p$}
+\newcommand{\flow}[5]{%
+\begin{center}
+\begin{tikzpicture}[node distance=5mm,
+ box/.style={rounded corners=2pt,draw=sea,fill=mist,align=center,minimum height=13mm,
+ text width=.34\linewidth,inner sep=5pt,font=\small\sffamily},
+ main/.style={box,text width=.68\linewidth,minimum height=7mm,fill=ink,text=white,draw=ink},
+ edge/.style={-{Stealth[length=2mm]},semithick,sea}]
+\node[main] (start) {#1};
+\node[box,below=7mm of start,xshift=-.19\linewidth] (leftjob) {#2};
+\node[box,below=7mm of start,xshift=.19\linewidth] (rightjob) {#3};
+\node[main,below=26mm of start] (finish) {#4};
+\draw[edge] (start.south) -- ++(0,-3mm) -| (leftjob.north);
+\draw[edge] (start.south) -- ++(0,-3mm) -| (rightjob.north);
+\draw[edge] (leftjob.south) -- (leftjob.south |- finish.north);
+\draw[edge] (rightjob.south) -- (rightjob.south |- finish.north);
+\end{tikzpicture}\par
+{\small\itshape #5}
+\end{center}}
+% Chỉ điền key trong bản nộp riêng.
+\newcommand{\groupid}{\field{NT538.R11.Nhom\_15}}
+\newcommand{\charttitle}[1]{{\Large\bfseries\color{ink}#1\par}\medskip}
+\newcommand{\chartcaption}[2]{\par{\centering\small\itshape Hình #1. #2\par}\medskip}
+\newenvironment{processchart}{\par\medskip\centering
+\begin{tikzpicture}[font=\small\sffamily,
+ task/.style={draw=sea,fill=mist,text=ink,line width=.65pt,rounded corners=3pt,
+ align=center,text width=5.65cm,minimum height=1.15cm,inner sep=3pt},
+ terminal/.style={task,rounded corners=12pt,fill=ink,draw=ink,text=white},
+ sync/.style={task,fill=sea,text=white},
+ wide/.style={text width=11.9cm},
+ go/.style={-{Stealth[length=2.2mm]},line width=.85pt,draw=ink},
+ branch/.style={font=\footnotesize\sffamily\bfseries,text=ink,fill=white,inner sep=2pt}]}
+{\end{tikzpicture}\par}
+% Bốn điểm nối của nút quyết định.
+\newcommand{\choice}[4]{%
+ \begin{scope}[shift={(#2,#3)}]
+ \coordinate (#1-n) at (0,1.02);
+ \coordinate (#1-e) at (2.55,0);
+ \coordinate (#1-s) at (0,-1.02);
+ \coordinate (#1-w) at (-2.55,0);
+ \draw[fill=orange!11,draw=orange!80!black,line width=.8pt]
+ (#1-n)--(#1-e)--(#1-s)--(#1-w)--cycle;
+ \node[align=center,text=ink] at (0,0) {#4};
+ \end{scope}}
+
+\begin{document}
+\begin{titlepage}
+\centering\sffamily\color{ink}
+{\large ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\par}
+{\large\bfseries TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN\par}
+Khoa Mạng máy tính và Truyền thông\par
+\vspace{22mm}
+{\color{sea}\rule{\linewidth}{1.4pt}\par}
+\bigskip
+{\large\bfseries BÁO CÁO THỰC HÀNH\par}
+\vspace{5mm}
+{\fontsize{25}{32}\selectfont\bfseries Giải thuật xử lý song song\\và phân bố\par}
+\bigskip
+{\color{sea}\rule{\linewidth}{.6pt}\par}
+\vspace{9mm}
+\begin{tabular}{@{}ll@{}}
+\textbf{Giảng viên hướng dẫn} & Lê Minh Khánh Hội\\
+ & Lê Phạm Hoàng Trung\\[5pt]
+\textbf{Nhóm thực hiện} & \groupid\\
+\end{tabular}
+\par\vspace{5cm}
+\begin{tabularx}{\linewidth}{@{}Xll@{}}
+\toprule
+\textbf{Họ và tên} & \textbf{MSSV} & \textbf{Phân công}\\
+\midrule
+\field{Lê Quốc Dương} & \field{24520358} & \field{Bài 1, 4, 6}\\
+\field{Nguyễn Đăng Khoa} & \field{24520820} & \field{Bài 2, 3, 5}\\
+\bottomrule
+\end{tabularx}
+\end{titlepage}
+\newcommand{\bai}[2]{\clearpage\setcounter{section}{#1}\setcounter{subsection}{0}%
+\section*{\color{ink}Bài #1 --- #2}\addcontentsline{toc}{section}{Bài #1 --- #2}}
+\newcommand{\tocnameonly}[1]{\par\addvspace{7pt}\noindent\textbf{\color{ink}#1}\par}
+\newcommand{\onlytoc}[1]{\addtocontents{toc}{\protect\tocnameonly{#1}}}
+\newcommand{\steptext}[2]{\par\medskip{\bfseries\color{sea}Bước #1. #2}\par}
+\newcommand{\tabtitle}[1]{\par\medskip{\bfseries\color{ink}#1}\par\smallskip}
+\newcommand{\continued}[1]{\clearpage{\sffamily\small\bfseries\color{sea}#1}\par\medskip}
+\setcounter{tocdepth}{2}
+\tableofcontents
+\medskip
+\topic{Phương pháp đo.}Máy thử dùng Intel Core i5-10310U, 8 CPU logic, khoảng 7,6 GiB RAM trong Linux WSL2, Docker và CPython 3.12.16. Mỗi ca chạy xen kẽ hai phiên bản, năm lần mỗi phiên bản. $T_s$ và $T_p$ là trung vị thời gian tuần tự và thời gian của bản thử với $p$ tiến trình tính toán. Phép đo bao gồm đọc tệp, xử lý và thu kết quả. Tạo dữ liệu và kiểm tra đầu ra nằm ngoài khoảng đo. Hệ số $S_p=T_s/T_p$ lớn hơn 1 biểu thị tăng tốc.
+
+% Biên dịch main.tex để cập nhật toàn bộ mục lục.
+\input{bai1.tex}
+\input{bai2.tex}
+\input{bai3.tex}
+\input{bai4.tex}
+\input{bai5.tex}
+\input{bai6.tex}
+\end{document}

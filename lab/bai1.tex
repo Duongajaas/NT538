@@ -1,0 +1,117 @@
+% !TeX root = main.tex
+
+\bai{1}{Tính tổng mảng số nguyên}
+\subsection{Yêu cầu và mô hình tính toán}
+Dòng đầu của tệp cho biết $1\le N\le10^6$. Các dòng còn lại chứa $N$ số thực, $|A_i|\le10^9$, phân cách bằng khoảng trắng hoặc xuống dòng. Theo mục 2.1 của đề, một giá trị như $12.0$ được xem là số nguyên. Hàm \code{MAIN(input_file_path)} trả về một số nguyên duy nhất
+\[
+ S=\sum_{i=1}^{N} f(A_i),\qquad
+ f(x)=\begin{cases}x & x>0,\ x=\lfloor x\rfloor,\ 3\mid x,\\0&\text{các trường hợp còn lại.}\end{cases}
+\]
+Với mẫu của đề, $4.5$ có phần lẻ, $-6$ âm và 7 không chia hết cho 3. Ba giá trị còn lại đóng góp $3+12+18=33$. Giá trị hợp lệ lớn nhất là $999\,999\,999$, nên tổng lớn nhất bằng $999\,999\,999\,000\,000$. Một ô số nguyên có dấu 64 bit chứa được tổng này.
+
+\subsection{Phân tích song song hóa}
+\topic{Đơn vị công việc.}Việc xét $A_i$ không cần giá trị của $A_{i-1}$ hoặc tổng tạm của tiến trình khác. Với các tập chỉ số rời nhau $I_0,\ldots,I_{p-1}$ phủ toàn bộ mảng, mỗi tiến trình tính $s_j=\sum_{i\in I_j} f(A_i)$. Tiến trình chính chỉ cần nhận $p$ tổng và tính $S=\sum_j s_j$. Nhờ vậy, phép cộng không phải khóa một biến chung sau mỗi phần tử.
+
+\topic{Cách phân phối dữ liệu.}Nếu chia đều theo số phần tử, tiến trình chính phải tìm vị trí của từng nhóm trong văn bản có độ dài số thay đổi. \code{Bai1.py} chọn chia theo byte. Mỗi tiến trình nhận đường dẫn, hai vị trí trong tệp, mảng kết quả và chỉ số ô ghi. Dữ liệu đầu vào không đi qua đường ống giữa các tiến trình.
+
+\flow{Đọc dòng đầu và tính kích thước $B$ của phần dữ liệu}
+{$B<300\,000$ byte\\Lọc và cộng trong tiến trình chính}
+{$B\ge300\,000$ byte\\Tính tổng trên tối đa 16 đoạn}
+{Trả tổng trực tiếp hoặc chờ các tiến trình rồi cộng các ô kết quả}
+{Hình 1.1. Chọn nhánh theo kích thước dữ liệu sau dòng đầu.}
+
+\topic{Cân bằng tải.}Một đoạn có nhiều số ngắn đòi hỏi nhiều lần chuyển kiểu hơn đoạn cùng dung lượng chứa số dài. Tỷ lệ số hợp lệ còn quyết định kích thước danh sách tạm. Do mỗi đoạn được giao cố định, tiến trình hoàn tất sớm không nhận bớt phần việc của đoạn chậm nhất.
+
+\topic{Chi phí phối hợp.}Khi dùng 16 đoạn, tiến trình chính nhận 16 tổng thay vì nhận lại từng phần tử đã lọc. Tuy nhiên, cả 16 tiến trình cùng đọc một tệp và dùng chung băng thông bộ nhớ. Thời gian tạo tiến trình và chờ đọc có thể lớn hơn thời gian tiết kiệm được khi số phép cộng trên mỗi đoạn còn ít.
+
+\topic{Phương án chia việc khác.}Nếu độ dài các số thay đổi mạnh, có thể tạo nhiều đoạn nhỏ hơn và cấp đoạn tiếp theo cho tiến trình vừa hoàn tất. Cách này giảm thời gian chờ đoạn cuối, đổi lại mỗi lần nhận việc cần đồng bộ. Mã hiện tại chọn chia cố định để mỗi tiến trình chỉ nhận việc một lần.
+
+\continued{BÀI 1 \enspace / \enspace LƯU ĐỒ XỬ LÝ}
+\charttitle{Từ đoạn tệp đến tổng cuối cùng}
+Khi phần dữ liệu có ít nhất $300\,000$ byte, tiến trình chính chia tệp một lần. Mỗi tiến trình con lặp lại các bước ở cột trái trên đoạn được giao.
+
+\begin{processchart}
+\node[terminal,wide] (start) at (0,0) {Tiến trình chính xác định vùng dữ liệu sau dòng $N$};
+\node[task,wide] (cut) at (0,-1.65) {Chia tối đa 16 đoạn, dời mốc tới khoảng trắng\\và loại các khoảng rỗng};
+\node[task] (read) at (-3.55,-3.65) {Tiến trình $j$ đọc đoạn riêng\\và đặt tổng $s_j=0$};
+\choice{more}{-3.55}{-6}{Còn giá trị\\trong đoạn?}
+\node[task] (parse) at (-3.55,-8.3) {Lấy giá trị tiếp theo\\và chuyển sang số thực $x$};
+\choice{valid}{-3.55}{-10.7}{$x>0$ và\\$x\bmod 3=0$?}
+\node[task] (add) at (-3.55,-13.05) {Cộng vào tổng cục bộ\\$s_j\gets s_j+x$};
+\node[task] (skip) at (3.55,-10.7) {Bỏ qua giá trị $x$\\Giữ nguyên $s_j$};
+\node[task] (write) at (3.55,-6) {Ghi $s_j$ vào ô \code{out[j]}\\Kết thúc tiến trình con};
+\node[sync] (join) at (3.55,-3.65) {Tiến trình chính chờ đủ\\các tiến trình con kết thúc};
+\node[terminal] (sum) at (3.55,-15.45) {Trả về tổng các ô\\$S=\sum_j \mathrm{out}[j]$};
+\draw[go] (start)--(cut);
+\draw[go] (cut.south)--++(0,-.38)-|(read);
+\draw[go] (read)--(more-n);
+\draw[go] (more-s)--node[branch,right]{Có}(parse);
+\draw[go] (more-e)--node[branch,above]{Không}(write);
+\draw[go] (parse)--(valid-n);
+\draw[go] (valid-s)--node[branch,right]{Có}(add);
+\draw[go] (valid-e)--node[branch,above]{Không}(skip);
+\draw[go] (add.south)--(-3.55,-14.2)-|(-7.3,-6)--(more-w);
+\draw[go] (skip.south)--(3.55,-14.2)--(-3.55,-14.2);
+\fill[sea] (-3.55,-14.2) circle (2pt);
+\draw[go] (write)--(join);
+\draw[go] (join.east)--(7.25,-3.65)|-(sum.east);
+\node[branch,rotate=90] at (-7.3,-9.8) {Xét tiếp};
+\node[branch,rotate=90] at (7.25,-8.4) {Đã đồng bộ};
+\end{processchart}
+\chartcaption{1.2}{Mỗi tiến trình chỉ ghi một lần sau khi đọc hết đoạn.}
+
+\topic{Ví dụ với hai đoạn.}Nếu đoạn đầu chứa \code{3 4.5 -6} và đoạn sau chứa \code{12.0 7 18}, hai ô lần lượt nhận 3 và 30. Dù tiến trình thứ hai hoàn tất trước, tiến trình chính vẫn chờ cả hai rồi mới trả $3+30=33$. Đây là ví dụ mô phỏng cách chia đoạn cho tệp lớn.
+
+\continued{BÀI 1 \enspace / \enspace THIẾT KẾ VÀ PHÂN TÍCH}
+\subsection{Thiết kế thuật toán song song}
+\steptext{1}{Định vị vùng dữ liệu trong \code{MAIN}}
+Tệp được mở ở chế độ nhị phân. Sau \code{readline()}, vị trí hiện tại là $b_0$. Lệnh \code{seek(0, 2)} đưa con trỏ đến cuối tệp $e$. Kích thước cần xử lý là $B=e-b_0$. Nếu $B\le0$, hàm trả 0. Mã bỏ qua dòng đầu và xử lý đến cuối tệp nên giả thiết số lượng giá trị đúng với khai báo.
+
+\steptext{2}{Chọn cách đọc và hiệu chỉnh điểm cắt}
+Với $B<300\,000$, tiến trình chính đọc từ $b_0$, tách số và tính tổng ngay. Ở nhánh lớn, đặt $h=\lfloor B/16\rfloor$. Tại mỗi $c_j=b_0+jh$, $1\le j<16$, chương trình đọc tối đa 32 byte, bỏ qua các byte lớn hơn 32 và đặt $b_j$ tại ký tự phân cách đầu tiên. Nếu không tìm thấy, mã đặt mốc bằng $e$.
+
+\topic{Ví dụ căn biên.}Trong chuỗi \code{3 4.5 -6 12.0 7 18}, nếu mốc tạm nằm ở ký tự \code{2} của \code{12.0}, mốc thật được dời sang khoảng trắng sau \code{12.0}. Đoạn trái nhận trọn số 12, đoạn phải bắt đầu bằng khoảng trắng mà \code{split()} tự bỏ qua. Hai tổng là 15 và 18. Đây là minh họa cho thao tác chia đoạn, tệp mẫu thực tế chạy tuần tự.
+
+\steptext{3}{Tính tổng cục bộ trong \code{_worker}}
+Mỗi khoảng không rỗng $[b_j,b_{j+1})$ tạo thành một tác vụ. Tiến trình con tự mở tệp, gọi \code{seek(start)} rồi đọc đúng \code{end-start} byte. Mã dùng \code{map(float, data.split())}, giữ các số thỏa \code{x > 0} và $x\bmod3=0$. Với giá trị đã biểu diễn chính xác, bội dương của 3 tự động là số nguyên. Tổng được ép sang \code{int} và ghi vào \code{out[index]}.
+
+\steptext{4}{Đồng bộ và thu kết quả}
+Tiến trình chính cấp \code{RawArray("q", num_jobs)}, khởi tạo tiến trình bằng \code{fork}, gọi \code{join()} cho từng tiến trình rồi trả \code{sum(out)}. Mỗi ô có một bên ghi. Khi các mốc tăng dần và đều ở ranh giới số, các khoảng nửa kín phủ đúng vùng dữ liệu, nên không số nào bị bỏ hoặc được cộng hai lần.
+
+\subsection{Độ phức tạp thời gian và bộ nhớ}
+Gọi $B_j$ là số byte ở đoạn $j$, $n_j$ là số giá trị và $k_j$ là số được giữ. Với biểu diễn số có độ dài thông thường, công việc đọc, tách, chuyển kiểu và cộng là $\Theta(B_j+n_j+k_j)$. Do $k_j\le n_j\le B_j$, tổng công việc là $\Theta(B+p)$ khi các đoạn không chồng lấn.
+\[
+ T_p=O(32p+p+\max_j B_j)+T_{\mathrm{khởi\ tạo}}+T_{\mathrm{chờ\ I/O}}.
+\]
+Khi cân bằng, $\max_j B_j\approx B/p$. Tổng bộ nhớ tạm là $O(B+N+p)$ do giữ cả đoạn byte, các chuỗi đã tách và danh sách số đạt điều kiện. Mảng tổng dùng đúng $8p$ byte dữ liệu, tức 128 byte nếu có đủ 16 tác vụ.
+
+\continued{BÀI 1 \enspace / \enspace KIỂM THỬ VÀ HIỆU NĂNG}
+\subsection{Kiểm thử và đánh giá hiệu năng}
+\tabtitle{Bảng 1.1. Đối chiếu đầu ra với điều kiện toán học}
+{\small\begin{tabularx}{\linewidth}{@{}lXrrl@{}}
+\toprule
+Ca & Dữ liệu sau dòng $N$ & Kỳ vọng & Thực tế & Đánh giá\\\midrule
+A01 & \code{3 4.5 -6 12.0 7 18} & 33 & 33 & Đạt\\
+A02 & \code{0 -3 4 2.5} & 0 & 0 & Đạt\\
+A03 & Ba số \code{999999999} & $2\,999\,999\,997$ & $2\,999\,999\,997$ & Đạt\\
+A04 & Ba dòng \code{3.0}, \code{6 9.5}, \code{12} & 21 & 21 & Đạt\\
+A05 & \code{3} & 3 & 3 & Đạt\\
+A06 & \code{3.0000000000000001} & 0 & 3 & Sai\\
+\bottomrule\end{tabularx}}
+
+\topic{Giới hạn số thực.}Ở A06, chuỗi đầu vào biểu diễn số lớn hơn 3 một lượng $10^{-16}$. Lệnh \code{float} làm tròn về 3 trước khi xét phần dư. Phép kiểm tra vì thế nhận nhầm giá trị này. Việc kiểm tra thêm \code{x == int(x)} sau chuyển kiểu cũng không phục hồi được phần lẻ đã mất. Nếu đầu vào cho phép độ chính xác này, cần xét biểu diễn thập phân gốc trước khi cộng.
+
+\topic{Giới hạn điểm cắt.}Độ lớn $|A_i|\le10^9$ không giới hạn số chữ số sau dấu thập phân. Nếu một cửa sổ 32 byte không gặp dấu phân cách, mốc có thể nhảy tới cuối tệp trong khi mốc sau vẫn nằm bên trong tệp. Khi đó các đoạn có thể chồng lên nhau. Có thể tránh rủi ro này bằng cách đọc tiếp đến dấu phân cách và luôn kiểm tra tính tăng của các mốc.
+
+\tabtitle{Bảng 1.2. Thời gian với mỗi giá trị là \code{999999999} kèm một dấu cách}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
+\toprule $N$ & $B$ (byte) & \metrics\\\midrule
+$29\,999$ & $299\,990$ & 1 & 21,469 & 22,884 & 0,938\\
+$30\,000$ & $300\,000$ & 16 & 39,060 & 70,137 & 0,557\\
+$100\,000$ & $1\,000\,000$ & 16 & 91,549 & 54,386 & 1,683\\
+$1\,000\,000$ & $10\,000\,000$ & 16 & 496,109 & 184,225 & 2,693\\
+\bottomrule\end{tabular*}
+
+\topic{Mốc tuần tự.}Bản đối chứng đọc toàn bộ phần dữ liệu một lần, dùng cùng phép chuyển kiểu, lọc và cộng. Cả bốn kích thước đều cho cùng đầu ra giữa hai phiên bản. Hai ca đầu chỉ chênh nhau một số nhưng nằm ở hai phía điều kiện rẽ nhánh.
+
+\topic{Diễn giải.}Tại $300\,000$ byte, bản tạo 16 tiến trình tốn thêm $31{,}077$ ms. Mỗi tiến trình chỉ xử lý khoảng 1.875 số trên máy có 8 CPU logic. Ở một triệu số, thời gian giảm $311{,}884$ ms, tương đương khoảng $62{,}9\%$. Trong các ca đã đo, $100\,000$ là kích thước đầu tiên có lợi. Các phép đo này chưa xác định chính xác điểm hòa vốn.
