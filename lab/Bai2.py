@@ -1,4 +1,3 @@
-from library4students import *
 
 _FIELD = re.compile(rb'\S+')
 _SPACE = re.compile(rb'\s')
